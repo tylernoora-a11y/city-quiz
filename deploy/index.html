@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>测测哪座城市最适合你定居</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f6f0e4;          /* 宣纸底 */
+    --paper-2:#efe7d6;
+    --card:#fffdf6;
+    --ink:#2b2620;            /* 墨 */
+    --ink-soft:#6d6458;       /* 淡墨 */
+    --ink-faint:#9a8f7f;
+    --vermilion:#a63a2b;      /* 朱砂 */
+    --vermilion-deep:#8c2f22;
+    --gold:#b58a3c;           /* 鎏金 */
+    --gold-soft:#d8c08a;
+    --jade:#4a7c6f;           /* 玉青 */
+    --line:#e2d7c2;
+    --shadow:0 10px 30px rgba(90,70,40,.10);
+    --shadow-lg:0 24px 60px rgba(90,70,40,.16);
+    --serif:"Noto Serif SC","Songti SC","STSong","SimSun","STZhongsong",serif;
+    --sans:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:var(--sans);
+    color:var(--ink);
+    background:
+      radial-gradient(1200px 600px at 50% -10%, rgba(181,138,60,.10), transparent 60%),
+      radial-gradient(900px 500px at 100% 110%, rgba(74,124,111,.08), transparent 55%),
+      var(--paper);
+    min-height:100vh;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  .app{max-width:640px;margin:0 auto;padding:0 20px 60px;position:relative}
+  .mountain{
+    position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
+  }
+  .screen{display:none;position:relative;z-index:1}
+  .screen.active{display:block;animation:rise .5s cubic-bezier(.22,.61,.36,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+  /* ---------- 首页 ---------- */
+  .home{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:48px 0 24px}
+  .seal{
+    width:64px;height:64px;background:var(--vermilion);color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--serif);font-weight:900;font-size:34px;
+    border-radius:10px;box-shadow:0 6px 18px rgba(166,58,43,.35);
+    margin-bottom:26px;transform:rotate(-4deg);position:relative;
+  }
+  .seal::after{content:"";position:absolute;inset:5px;border:1.5px solid rgba(255,255,255,.55);border-radius:6px}
+  .eyebrow{
+    font-size:12px;letter-spacing:.35em;color:var(--gold);font-weight:500;margin-bottom:12px;
+  }
+  h1.title{
+    font-family:var(--serif);font-weight:900;font-size:34px;line-height:1.35;
+    letter-spacing:.02em;margin-bottom:16px;
+  }
+  h1.title .em{color:var(--vermilion)}
+  .subtitle{color:var(--ink-soft);font-size:15px;margin-bottom:6px}
+  .city-row{
+    margin:26px 0 30px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;
+    max-width:420px;
+  }
+  .city-chip{
+    font-size:12px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;
+    color:var(--ink-soft);background:rgba(255,253,246,.7);letter-spacing:.06em;
+  }
+  .btn{
+    appearance:none;border:none;cursor:pointer;font-family:var(--sans);
+    font-size:17px;font-weight:700;letter-spacing:.06em;
+    padding:15px 52px;border-radius:999px;color:#fff;
+    background:linear-gradient(135deg,var(--vermilion) 0%,var(--vermilion-deep) 100%);
+    box-shadow:0 10px 24px rgba(166,58,43,.32);
+    transition:transform .18s ease,box-shadow .18s ease;
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(166,58,43,.4)}
+  .btn:active{transform:translateY(0);box-shadow:0 6px 16px rgba(166,58,43,.32)}
+  .btn.gold{background:linear-gradient(135deg,#c9a24a,#a87f2c);box-shadow:0 10px 24px rgba(181,138,60,.35)}
+  .btn.ghost{
+    background:transparent;color:var(--ink-soft);border:1px solid var(--line);
+    box-shadow:none;font-weight:500;
+  }
+  .btn.ghost:hover{background:rgba(255,253,246,.8);box-shadow:none}
+  .btn.sm{font-size:14px;padding:11px 24px}
+  .home-note{margin-top:22px;font-size:12px;color:var(--ink-faint)}
+
+  /* ---------- 答题页 ---------- */
+  .quiz{padding-top:28px;min-height:100vh;display:flex;flex-direction:column}
+  .quiz-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .icon-btn{
+    appearance:none;border:none;background:none;cursor:pointer;font-family:var(--sans);
+    color:var(--ink-soft);font-size:14px;padding:6px 10px;border-radius:8px;
+  }
+  .icon-btn:hover{background:rgba(255,253,246,.7)}
+  .progress-num{font-size:13px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+  .progress-num b{color:var(--vermilion);font-size:16px;font-family:var(--serif)}
+  .progress-track{
+    height:6px;background:var(--paper-2);border-radius:999px;overflow:hidden;margin-bottom:26px;
+  }
+  .progress-fill{
+    height:100%;width:0;border-radius:999px;
+    background:linear-gradient(90deg,var(--gold),var(--vermilion));
+    transition:width .4s cubic-bezier(.22,.61,.36,1);
+  }
+  .q-card{
+    background:var(--card);border:1px solid var(--line);border-radius:20px;
+    padding:26px 22px 22px;box-shadow:var(--shadow);
+  }
+  .q-card.leaving{animation:qOut .22s ease both}
+  .q-card.entering{animation:qIn .32s cubic-bezier(.22,.61,.36,1) both}
+  @keyframes qOut{to{opacity:0;transform:translateX(-22px)}}
+  @keyframes qIn{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}
+  .q-cat{
+    display:inline-block;font-size:12px;color:var(--gold);letter-spacing:.12em;
+    border:1px solid var(--gold-soft);padding:3px 12px;border-radius:999px;margin-bottom:14px;
+    background:rgba(216,192,138,.12);
+  }
+  .q-text{font-family:var(--serif);font-weight:700;font-size:21px;line-height:1.5;margin-bottom:22px}
+  .options{display:flex;flex-direction:column;gap:12px}
+  .opt{
+    appearance:none;border:1.5px solid var(--line);background:#fff;
+    border-radius:14px;padding:15px 18px;cursor:pointer;text-align:left;
+    font-family:var(--sans);font-size:15.5px;color:var(--ink);line-height:1.5;
+    transition:border-color .18s ease,background .18s ease,transform .12s ease;
+    position:relative;
+  }
+  .opt:hover{border-color:var(--gold-soft);transform:translateX(2px)}
+  .opt:active{transform:scale(.99)}
+  .opt.picked{
+    border-color:var(--vermilion);background:rgba(166,58,43,.06);
+    box-shadow:0 0 0 3px rgba(166,58,43,.08);
+  }
+  .opt.picked::after{
+    content:"✓";position:absolute;right:16px;top:50%;transform:translateY(-50%);
+    color:var(--vermilion);font-weight:700;font-size:16px;
+  }
+  .quiz-foot{
+    display:flex;justify-content:space-between;align-items:center;margin-top:22px;
+  }
+
+  /* ---------- 结果页 ---------- */
+  .result{padding-top:30px}
+  .result-hero{
+    background:var(--card);border:1px solid var(--line);border-radius:22px;
+    box-shadow:var(--shadow-lg);overflow:hidden;margin-bottom:18px;
+  }
+  .result-band{
+    padding:30px 24px 24px;text-align:center;position:relative;overflow:hidden;
+  }
+  .result-band .glow{
+    position:absolute;inset:-40%;background:radial-gradient(closest-side,var(--city-color,var(--gold)),transparent);
+    opacity:.14;pointer-events:none;
+  }
+  .result-emoji{font-size:56px;line-height:1;margin-bottom:12px;position:relative}
+  .result-city{
+    font-family:var(--serif);font-weight:900;font-size:40px;letter-spacing:.04em;
+    color:var(--city-color,var(--vermilion));position:relative;
+  }
+  .result-archetype{
+    display:inline-block;margin-top:10px;font-size:13px;letter-spacing:.18em;
+    color:#fff;background:var(--city-color,var(--vermilion));
+    padding:5px 16px;border-radius:999px;position:relative;
+  }
+  .result-tagline{
+    margin:22px auto 0;font-family:var(--serif);font-weight:500;font-size:17px;
+    color:var(--ink-soft);line-height:1.8;max-width:380px;position:relative;
+  }
+  .result-tagline .q1{color:var(--gold-soft);opacity:.6;margin-right:4px}
+  .result-body{padding:20px 22px 26px}
+  .trait-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+  .trait{
+    font-size:13px;color:var(--ink-soft);border:1px solid var(--line);
+    background:var(--paper);border-radius:999px;padding:5px 13px;
+  }
+  .r-sec{margin-bottom:20px}
+  .r-sec h3{
+    font-family:var(--serif);font-size:16px;font-weight:700;margin-bottom:10px;
+    display:flex;align-items:center;gap:8px;color:var(--ink);
+  }
+  .r-sec h3::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--city-color,var(--vermilion))}
+  .r-sec p,.r-sec li{font-size:14.5px;color:var(--ink-soft);line-height:1.85}
+  .r-sec ul{list-style:none;padding:0}
+  .r-sec li{padding-left:20px;position:relative;margin-bottom:4px}
+  .r-sec li::before{content:"◆";position:absolute;left:0;top:1px;font-size:10px;color:var(--gold)}
+  .easter{
+    background:linear-gradient(135deg,rgba(181,138,60,.10),rgba(166,58,43,.07));
+    border:1px dashed var(--gold-soft);border-radius:14px;padding:16px 18px;
+  }
+  .easter h3::before{background:var(--gold)}
+  .easter .egg-label{font-size:12px;color:var(--gold);letter-spacing:.1em;margin-bottom:4px}
+  .easter p{font-size:14px}
+  /* 性格画像 */
+  .chart{margin:22px 0 6px}
+  .chart-title{font-size:13px;color:var(--ink-faint);text-align:center;margin-bottom:14px;letter-spacing:.08em}
+  .bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .bar-label{width:52px;text-align:right;font-size:12.5px;color:var(--ink-soft);flex-shrink:0}
+  .bar-track{flex:1;height:14px;background:var(--paper-2);border-radius:999px;overflow:hidden}
+  .bar-fill{
+    height:100%;border-radius:999px;width:0;position:relative;
+    background:var(--bar-color,#c9a24a);transition:width .9s cubic-bezier(.22,.61,.36,1);
+  }
+  .bar-val{width:42px;font-size:12px;color:var(--ink-soft);font-variant-numeric:tabular-nums;flex-shrink:0}
+  .bar-row.top .bar-label{color:var(--ink);font-weight:700}
+  .bar-row.top .bar-val{color:var(--ink);font-weight:700}
+  .result-actions{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+  .result-actions .row{display:flex;gap:10px}
+  .result-actions .btn{flex:1}
+  .share-hint{margin-top:14px;text-align:center;font-size:12px;color:var(--ink-faint)}
+  .other-title{
+    font-family:var(--serif);font-size:16px;font-weight:700;text-align:center;
+    margin:28px 0 14px;color:var(--ink);
+  }
+  .other-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .mini-card{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:14px 14px 12px;position:relative;text-align:center;transition:transform .15s ease;
+  }
+  .mini-card:hover{transform:translateY(-2px)}
+  .mini-card.mine{border-color:var(--city-color,var(--vermilion));box-shadow:0 0 0 2px rgba(166,58,43,.12)}
+  .mini-card .badge{
+    position:absolute;top:-8px;left:50%;transform:translateX(-50%);
+    font-size:10px;color:#fff;background:var(--city-color,var(--vermilion));
+    padding:2px 10px;border-radius:999px;letter-spacing:.08em;white-space:nowrap;
+  }
+  .mini-emoji{font-size:30px;line-height:1;margin:6px 0 6px}
+  .mini-city{font-family:var(--serif);font-weight:700;font-size:16px;color:var(--ink)}
+  .mini-archetype{font-size:11px;color:var(--ink-faint);margin-top:2px;letter-spacing:.08em}
+
+  @media (max-width:380px){
+    h1.title{font-size:29px}
+    .result-city{font-size:34px}
+    .other-grid{grid-template-columns:1fr 1fr;gap:8px}
+    .opt{font-size:14.5px;padding:14px 15px}
+  }
+  @media (min-width:760px){
+    .app{max-width:720px}
+  }
+</style>
+</head>
+<body>
+<svg class="mountain" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <g fill="none" stroke="rgba(43,38,32,0.05)" stroke-width="2">
+    <path d="M0 220 Q150 140 320 200 T640 190 T980 210 T1200 180"/>
+    <path d="M0 260 Q200 190 420 240 T820 235 T1200 230"/>
+  </g>
+</svg>
+
+<div class="app">
+
+  <!-- ============ 首页 ============ -->
+  <section id="screen-home" class="screen active">
+    <div class="home">
+      <div class="seal">定</div>
+      <div class="eyebrow">遇城 · 定居人格测试</div>
+      <h1 class="title">测测哪座城市<br>最适合你<span class="em">定居</span></h1>
+      <p class="subtitle">50 道生活小问 · 约 4 分钟</p>
+      <p class="subtitle">找到与你灵魂同频的那座城</p>
+      <div class="city-row">
+        <span class="city-chip">南京</span><span class="city-chip">北京</span>
+        <span class="city-chip">苏州</span><span class="city-chip">重庆</span>
+        <span class="city-chip">成都</span><span class="city-chip">西安</span>
+        <span class="city-chip">大理</span><span class="city-chip">上海</span>
+        <span class="city-chip">深圳</span><span class="city-chip">长沙</span>
+        <span class="city-chip">昆明</span><span class="city-chip">杭州</span>
+      </div>
+      <button class="btn" id="btn-start">开始测试</button>
+      <p class="home-note">纯属趣味，不是专业测评，放轻松作答即可</p>
+    </div>
+  </section>
+
+  <!-- ============ 答题页 ============ -->
+  <section id="screen-quiz" class="screen">
+    <div class="quiz">
+      <div class="quiz-top">
+        <button class="icon-btn" id="btn-back-home">← 返回首页</button>
+        <div class="progress-num">第 <b id="q-cur">1</b> / <span id="q-total">40</span> 题</div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      <div class="q-card" id="q-card">
+        <div class="q-cat" id="q-cat"></div>
+        <h2 class="q-text" id="q-text"></h2>
+        <div class="options" id="q-options"></div>
+      </div>
+      <div class="quiz-foot">
+        <button class="btn ghost sm" id="btn-prev">← 上一题</button>
+        <span id="q-hint" style="font-size:12px;color:var(--ink-faint)">选择后自动进入下一题</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 结果页 ============ -->
+  <section id="screen-result" class="screen">
+    <div class="result" id="result-root"></div>
+  </section>
+
+</div>
+
+<script>
+/*__DATA_START__*/
+const RESULTS = [
+  {
+    key:"stratege", city:"南京", archetype:"谋士之魂", emoji:"🏯",
+    dim:"谋略", color:"#3d5a68",
+    tagline:"心中有丘壑，眼底见山河。你适合在金陵，下一盘长棋。",
+    traits:["沉稳理性","深谋远虑","擅长规划","情绪稳定"],
+    reason:"南京六朝古都的厚重与从容，正配你凡事多想一步的性子。这里不疾不徐、底蕴绵长，容得下你慢慢布局，也托得起你的清醒与克制。",
+    strength:["抗压能力极强，局面越复杂越冷静","总能看见别人看不到的第三步","规划力在线，把不确定变成确定"],
+    easter:"南京的梧桐大道，是民国时期种下的浪漫；而这座被称为「六朝古都」的城市，历史上其实先后做过十多个政权的都城。"
+  },
+  {
+    key:"emperor", city:"北京", archetype:"帝王之魂", emoji:"🏛️",
+    dim:"格局", color:"#a03028",
+    tagline:"心怀天下，志在远方。京城的大格局，配得上你的野心。",
+    traits:["有主见","有魄力","格局宏大","天生领导力"],
+    reason:"首都的舞台够大、机遇够多，正好安放你想做一番事业的雄心。北京的大气与秩序，和你说一不二、喜欢掌控全局的性子同频。",
+    strength:["关键时刻敢拍板、能扛事","自带气场，容易赢得信任与追随","目标感极强，不会被琐事带偏"],
+    easter:"北京中轴线是一条延续了七百多年的「龙脉」，而你，天生适合站在舞台的 C 位。"
+  },
+  {
+    key:"scholar", city:"苏州", archetype:"文人之魂", emoji:"🎋",
+    dim:"雅致", color:"#55806a",
+    tagline:"温润如玉，雅致入骨。江南的烟雨，正合你的气质。",
+    traits:["细腻温柔","审美在线","书卷气","追求品质"],
+    reason:"苏州园林的一步一景、水乡的慢与雅，都是你理想生活的注脚。你讲究分寸、注重质感，正需要这样一座把日常过成诗的城市。",
+    strength:["审美与品味是隐形竞争力","能把平凡日子过出诗意与秩序","共情力强，相处起来如沐春风"],
+    easter:"苏州有「东方威尼斯」之称，全城藏着上百座园林——随便推开一扇不起眼的门，后面可能就藏着一整座园子。"
+  },
+  {
+    key:"knight", city:"重庆", archetype:"侠客之魂", emoji:"🌶️",
+    dim:"侠气", color:"#c05a36",
+    tagline:"重情重义，快意江湖。山城的滚烫，配你的真性情。",
+    traits:["豪爽仗义","热情自由","重感情","烟火气"],
+    reason:"重庆的江湖气和热辣，正配你待人掏心掏肺的性子。这座城市的人处起来和你一样爽快直接，山城的起伏，也像你自由不拘的人生。",
+    strength:["人缘极好，关键时刻总有人愿意帮你","适应力强，到哪都能迅速扎下根","有把陌生人处成兄弟的本事"],
+    easter:"重庆轻轨能穿楼而过，火锅店比便利店还多——这座 8D 魔幻城市，和你一样，从来不走寻常路。"
+  },
+  {
+    key:"poet", city:"成都", archetype:"诗人之魂", emoji:"🍵",
+    dim:"诗意", color:"#b06a83",
+    tagline:"慢煮生活，闲看云起。锦官城的从容，是你想要的浪漫。",
+    traits:["浪漫感性","富有创造力","爱自由","享受生活"],
+    reason:"成都的慢与闲，恰好安放你细腻柔软的内心。诗酒趁年华，这座城市把「巴适」过成了生活方式，正合你对理想日子的想象。",
+    strength:["创造力旺盛，灵感常在不经意间迸发","能把普通日子过得有滋有味","心态松弛，自带治愈他人的能量"],
+    easter:"杜甫在成都草堂写下「安得广厦千万间」，而今天的成都人只想要一句——巴适得板。"
+  },
+  {
+    key:"general", city:"西安", archetype:"将领之魂", emoji:"⚔️",
+    dim:"果敢", color:"#a97b2f",
+    tagline:"坚毅果敢，一诺千金。长安的风，托起你的豪迈。",
+    traits:["果敢坚毅","行动力强","豪迈大气","能扛事"],
+    reason:"西安的厚重与豪迈，正配你干脆利落的性子。秦地自古出将才，这座城市懂你的刚，也懂你骨子里的担当与韧性。",
+    strength:["执行力惊人，说干就干","越难越燃，是天生的攻坚手","说到做到，一诺千金"],
+    easter:"西安城墙是中国现存最完整的古代城垣，全长 13.7 公里——绕上一圈，就像和千年前的自己打了个照面。"
+  },
+  {
+    key:"hermit", city:"大理", archetype:"隐士之魂", emoji:"⛰️",
+    dim:"淡泊", color:"#4d7f92",
+    tagline:"淡看云卷云舒，心向苍山洱海。大理的风，吹散所有喧嚣。",
+    traits:["淡泊宁静","内心丰盈","向往自然","独立思考"],
+    reason:"大理的苍山洱海与慢节奏，正合你向往宁静的心。这里的时间是拿来虚度的，而你恰好懂得，安静本身就是一种力量。",
+    strength:["内心强大而自洽，不被外界裹挟","独处中能沉淀出真正的智慧","活得清醒通透，知道自己要什么"],
+    easter:"大理有「风花雪月」四景——下关风、上关花、苍山雪、洱海月，一座城就集齐了四季的浪漫。"
+  },
+  {
+    key:"metro", city:"上海", archetype:"海派之魂", emoji:"🌃",
+    dim:"先锋", color:"#6a5f9e",
+    tagline:"精致入骨，先锋在行。魔都的霓虹，照亮你的野心与品味。",
+    traits:["精致讲究","时尚敏锐","效率至上","都市感强"],
+    reason:"上海的海派精致与快节奏，正配你追求品质又讲究效率的性子。这座城市永远在更新，也永远容得下你想活得更体面的那份心。",
+    strength:["品味与眼界一流，总能领先半步","目标感强，快节奏里保持清醒","审美与执行力并存，把事情做得漂亮又到位"],
+    easter:"上海外滩的万国建筑群，堪称一座露天的「建筑博览会」；上海话里夸人「老克勒」，夸的就是那种讲究又有腔调的人。"
+  },
+  {
+    key:"venture", city:"深圳", archetype:"创客之魂", emoji:"💻",
+    dim:"闯劲", color:"#2f8f8a",
+    tagline:"敢闯敢拼，向新而行。深圳的速度，配得上你的热爱与行动。",
+    traits:["敢闯敢拼","创新求变","行动力强","不服输"],
+    reason:"深圳这座全国「平均年龄最年轻」的城市，骨子里写满闯劲与可能性。你身上那股想折腾、敢试错的劲儿，和它一样年轻滚烫。",
+    strength:["学习能力强，新东西上手极快","不怕失败，跌倒能立刻爬起来","敢想敢做，能把想法变成现实"],
+    easter:"深圳从一个小渔村到一线城市只用了四十多年，被称为「一夜崛起之城」；这里流传一句话：来了就是深圳人。"
+  },
+  {
+    key:"joy", city:"长沙", archetype:"乐活之魂", emoji:"🎆",
+    dim:"乐天", color:"#e0742f",
+    tagline:"快乐至上，人间烟火。星城的夜，懂你的热辣与松弛。",
+    traits:["乐观开朗","会玩会生活","烟火气","感染力强"],
+    reason:"长沙的夜生活、茶颜悦色和满街烟火气，正配你及时行乐、把日子过热闹的性子。这座城市教会人：快乐也是一种正经事。",
+    strength:["情绪感染力强，走到哪都受欢迎","懂生活，普通日子也能过出乐子","心态好，天大的事睡一觉就翻篇"],
+    easter:"长沙是全国知名的「不夜城」，解放西的凌晨比白天还热闹；这里的幸福秘诀，是一碗辣椒炒肉配一杯茶颜悦色。"
+  },
+  {
+    key:"mild", city:"昆明", archetype:"春城之魂", emoji:"🌸",
+    dim:"温润", color:"#d98a8a",
+    tagline:"温润如春，岁月静好。昆明的风，配得上你的治愈与从容。",
+    traits:["温和从容","治愈系","松弛感","内心柔软"],
+    reason:"昆明四季如春，是座从不着急的城市。你身上那股温和治愈、不争不抢的气质，正适合在这里把日子过得慢一点、暖一点。",
+    strength:["共情力极强，是朋友的「情绪充电站」","心态松弛，几乎不被焦虑绑架","待人真诚温和，人缘自然好"],
+    easter:"昆明「春城」的名号不是白叫的——这里全年平均气温 15℃ 左右，一年四季都在开花。"
+  },
+  {
+    key:"harmony", city:"杭州", archetype:"灵秀之魂", emoji:"🌿",
+    dim:"灵秀", color:"#6f9e6f",
+    tagline:"山水灵秀，恰到好处。西湖的烟波，衬你的清雅与平衡。",
+    traits:["灵秀清雅","张弛有度","文艺清新","追求平衡"],
+    reason:"杭州把山水诗意与现代都市揉得恰到好处，正配你既想文艺又想踏实过日子的性子。这里不疾不徐、灵气十足，是许多人眼里的「理想栖居地」。",
+    strength:["张弛有度，懂得平衡工作与生活","审美清新，气质干净有辨识度","内心平和，遇事不慌不乱"],
+    easter:"杭州西湖十景里藏着「断桥残雪」「苏堤春晓」，而白娘子与许仙的故事，又给这座城添了一分仙气。"
+  }
+];
+
+const QUESTIONS = [
+  {cat:"日常习惯", q:"周末的早晨，你更可能怎么过？", o:[
+    {t:"睡到自然醒，慢悠悠泡杯茶", d:"hermit"},
+    {t:"早起列好计划，逐条完成", d:"venture"},
+    {t:"约上朋友出门，越热闹越好", d:"knight"},
+    {t:"逛展、逛书店、看场小众电影", d:"scholar"}
+  ]},
+  {cat:"日常习惯", q:"你收拾房间的方式更接近？", o:[
+    {t:"井井有条，每样东西有固定位置", d:"stratege"},
+    {t:"大方向干净就行，不纠结细节", d:"venture"},
+    {t:"随手放，但乱中有自己的逻辑", d:"harmony"},
+    {t:"东西越少越好，简简单单最舒服", d:"hermit"}
+  ]},
+  {cat:"日常习惯", q:"你的手机相册里最多的是？", o:[
+    {t:"风景、天空、随手拍的诗意瞬间", d:"poet"},
+    {t:"家人朋友的合照与聚会", d:"knight"},
+    {t:"读书笔记、展览、收藏的截图", d:"scholar"},
+    {t:"工作计划、日程、待办清单", d:"venture"}
+  ]},
+  {cat:"日常习惯", q:"吃早餐这件事，你更接近？", o:[
+    {t:"每天雷打不动，营养均衡", d:"stratege"},
+    {t:"看心情，有时精致有时将就", d:"mild"},
+    {t:"经常不吃，忙起来就顾不上了", d:"emperor"},
+    {t:"爱去熟悉的街角小店，图个烟火气", d:"knight"}
+  ]},
+  {cat:"日常习惯", q:"一天的开始，你更看重？", o:[
+    {t:"有一段属于自己的安静时间", d:"hermit"},
+    {t:"目标明确，知道今天要拿下什么", d:"venture"},
+    {t:"让自己元气满满，充满干劲", d:"joy"},
+    {t:"环境舒服，心情轻盈", d:"scholar"}
+  ]},
+  {cat:"日常习惯", q:"你更常怎么安排自己的钱？", o:[
+    {t:"精打细算，有清晰的预算和规划", d:"metro"},
+    {t:"该花就花，看准机会大胆投入", d:"emperor"},
+    {t:"为喜欢的事物花钱，注重体验", d:"poet"},
+    {t:"追求性价比，实用主义", d:"general"}
+  ]},
+  {cat:"日常习惯", q:"你理想中的居家环境更接近？", o:[
+    {t:"简约留白，一桌一椅一盏茶", d:"hermit"},
+    {t:"有书有茶，雅致安静", d:"scholar"},
+    {t:"功能齐全，井井有条", d:"metro"},
+    {t:"热闹温馨，常有人来串门", d:"knight"}
+  ]},
+  {cat:"日常习惯", q:"面对一堆待办事项，你会？", o:[
+    {t:"先排优先级，从最关键的入手", d:"stratege"},
+    {t:"想到就立刻动手，一件件拿下", d:"general"},
+    {t:"先放松一下，状态好了效率才高", d:"mild"},
+    {t:"挑最想做的那件先做，其余随缘", d:"joy"}
+  ]},
+
+  {cat:"处事方式", q:"遇到棘手的问题，你的第一反应是？", o:[
+    {t:"冷静分析，理清前因后果", d:"harmony"},
+    {t:"凭直觉和灵感，常有意外解法", d:"poet"},
+    {t:"先稳住局面，再想办法", d:"emperor"},
+    {t:"叫上信任的人一起商量", d:"knight"}
+  ]},
+  {cat:"处事方式", q:"做重要决定时，你更相信？", o:[
+    {t:"周密的调研和逻辑推演", d:"stratege"},
+    {t:"自己的判断和魄力", d:"emperor"},
+    {t:"内心的感觉和直觉", d:"poet"},
+    {t:"经验和实战，干就完了", d:"general"}
+  ]},
+  {cat:"处事方式", q:"你更欣赏哪种做事风格？", o:[
+    {t:"运筹帷幄，谋定而后动", d:"stratege"},
+    {t:"快刀斩乱麻，雷厉风行", d:"general"},
+    {t:"人情练达，各方都能照顾到", d:"emperor"},
+    {t:"慢工出细活，追求极致", d:"scholar"}
+  ]},
+  {cat:"处事方式", q:"面对竞争，你的心态是？", o:[
+    {t:"良性竞争，输赢都能学到东西", d:"joy"},
+    {t:"全力以赴，赢了才痛快", d:"general"},
+    {t:"不太爱争，按自己的节奏就好", d:"hermit"},
+    {t:"享受过程，结果随缘", d:"poet"}
+  ]},
+  {cat:"处事方式", q:"团队里你更常扮演什么角色？", o:[
+    {t:"出谋划策的军师", d:"stratege"},
+    {t:"拍板做主的领头人", d:"emperor"},
+    {t:"冲锋陷阵的执行者", d:"general"},
+    {t:"调和气氛的粘合剂", d:"knight"}
+  ]},
+  {cat:"处事方式", q:"面对一个全新领域，你会？", o:[
+    {t:"先系统地学一遍，打好基础", d:"harmony"},
+    {t:"边做边学，在实战里成长", d:"general"},
+    {t:"找靠谱的人带，少走弯路", d:"emperor"},
+    {t:"凭兴趣探索，走到哪算哪", d:"mild"}
+  ]},
+  {cat:"处事方式", q:"你更看重结果还是过程？", o:[
+    {t:"结果导向，目标达成才有意义", d:"emperor"},
+    {t:"过程也很重要，享受沿途风景", d:"harmony"},
+    {t:"脚踏实地，每一步都算数", d:"general"},
+    {t:"看事情本身，值得就投入", d:"scholar"}
+  ]},
+  {cat:"处事方式", q:"计划被打乱时，你会？", o:[
+    {t:"迅速调整，另做一套新方案", d:"venture"},
+    {t:"有点烦躁，但很快能稳住", d:"emperor"},
+    {t:"随遇而安，说不定有意外惊喜", d:"hermit"},
+    {t:"顺其自然，怎么都行", d:"poet"}
+  ]},
+
+  {cat:"社交模式", q:"在聚会里，你通常是？", o:[
+    {t:"掌控话题、调动气氛的那位", d:"joy"},
+    {t:"和熟人聊得火热，对生人慢热", d:"knight"},
+    {t:"安静倾听，偶尔点睛一两句", d:"scholar"},
+    {t:"能不去就不去，独处更自在", d:"hermit"}
+  ]},
+  {cat:"社交模式", q:"你更喜欢的社交方式？", o:[
+    {t:"三五好友，小聚畅聊", d:"knight"},
+    {t:"一对一深谈，聊到心里去", d:"poet"},
+    {t:"参加有意义的圈子，认识同频的人", d:"metro"},
+    {t:"独来独往，需要时再联系", d:"hermit"}
+  ]},
+  {cat:"社交模式", q:"朋友遇到麻烦，你会？", o:[
+    {t:"二话不说，能帮就帮", d:"knight"},
+    {t:"帮着分析，给出靠谱建议", d:"stratege"},
+    {t:"先安抚情绪，再一起想办法", d:"poet"},
+    {t:"该出手时就出手，替朋友出头", d:"general"}
+  ]},
+  {cat:"社交模式", q:"你如何看待「人情世故」？", o:[
+    {t:"很重要，会来事儿是种能力", d:"emperor"},
+    {t:"真诚最重要，套路能免则免", d:"knight"},
+    {t:"懂，但不屑于刻意经营", d:"hermit"},
+    {t:"顺其自然，舒服的关系才长久", d:"mild"}
+  ]},
+  {cat:"社交模式", q:"和陌生人相处，你更倾向？", o:[
+    {t:"主动破冰，很快熟络", d:"emperor"},
+    {t:"观察为主，熟了才放开", d:"scholar"},
+    {t:"保持距离，礼貌而克制", d:"metro"},
+    {t:"看缘分，气场对了就聊得来", d:"joy"}
+  ]},
+  {cat:"社交模式", q:"你更享受哪一种热闹？", o:[
+    {t:"一呼百应的场面", d:"joy"},
+    {t:"兄弟闺蜜的仗义相聚", d:"knight"},
+    {t:"有共同话题的圈层交流", d:"scholar"},
+    {t:"其实更爱一个人待着", d:"hermit"}
+  ]},
+  {cat:"社交模式", q:"朋友眼中的你更像？", o:[
+    {t:"靠谱的军师 / 顾问", d:"stratege"},
+    {t:"带头的大哥 / 大姐", d:"emperor"},
+    {t:"仗义的好哥们 / 好姐妹", d:"knight"},
+    {t:"温柔治愈的树洞", d:"mild"}
+  ]},
+  {cat:"社交模式", q:"一段关系里，你最在意？", o:[
+    {t:"真诚与信任", d:"knight"},
+    {t:"同频与懂得", d:"harmony"},
+    {t:"尊重与分寸", d:"scholar"},
+    {t:"稳定与安心", d:"hermit"}
+  ]},
+
+  {cat:"情绪反应", q:"压力大的时候，你通常会？", o:[
+    {t:"列清单、拆解问题，逐个解决", d:"stratege"},
+    {t:"找人倾诉或约饭，释放一下", d:"knight"},
+    {t:"一个人静静，慢慢消化", d:"hermit"},
+    {t:"写点什么或听听歌，让情绪流动", d:"poet"}
+  ]},
+  {cat:"情绪反应", q:"被别人误解时，你更可能？", o:[
+    {t:"冷静解释，摆事实讲道理", d:"harmony"},
+    {t:"有点生气，但会直接说清楚", d:"general"},
+    {t:"心里难受，但不愿多辩解", d:"scholar"},
+    {t:"算了，懂的人自然懂", d:"poet"}
+  ]},
+  {cat:"情绪反应", q:"你的情绪更像哪一种天气？", o:[
+    {t:"稳定的晴天，很少大起大落", d:"stratege"},
+    {t:"热烈的盛夏，喜怒都鲜明", d:"general"},
+    {t:"温柔的微风，细水长流", d:"scholar"},
+    {t:"变幻的云，随心情流转", d:"poet"}
+  ]},
+  {cat:"情绪反应", q:"遇到让你感动的事，你会？", o:[
+    {t:"心里触动，但不轻易表露", d:"general"},
+    {t:"当下就热泪盈眶，藏不住", d:"knight"},
+    {t:"默默记在心里，日后回报", d:"hermit"},
+    {t:"第一时间分享给在乎的人", d:"emperor"}
+  ]},
+  {cat:"情绪反应", q:"深夜睡不着时，你更可能？", o:[
+    {t:"复盘白天的事，想着怎么改进", d:"stratege"},
+    {t:"想起很多往事，情绪翻涌", d:"poet"},
+    {t:"享受这份安静，放空自己", d:"hermit"},
+    {t:"干脆起来做点事，消耗精力", d:"general"}
+  ]},
+  {cat:"情绪反应", q:"面对离别，你的反应是？", o:[
+    {t:"理性道别，相信后会有期", d:"mild"},
+    {t:"难过但克制，把祝福放心里", d:"scholar"},
+    {t:"会哭会拥抱，感情外放", d:"knight"},
+    {t:"独处慢慢释怀", d:"hermit"}
+  ]},
+  {cat:"情绪反应", q:"你觉得自己最像哪种动物？", o:[
+    {t:"鹰，目标明确，俯瞰全局", d:"emperor"},
+    {t:"狐狸，聪明机敏，善于谋划", d:"stratege"},
+    {t:"猫，慵懒随性，有自己的世界", d:"hermit"},
+    {t:"狼，重情义，也够狠", d:"general"}
+  ]},
+  {cat:"情绪反应", q:"你如何面对失败？", o:[
+    {t:"复盘总结，下次再来", d:"stratege"},
+    {t:"越挫越勇，不信邪", d:"general"},
+    {t:"难过一阵，然后看开", d:"joy"},
+    {t:"顺其自然，命里有时终须有", d:"hermit"}
+  ]},
+
+  {cat:"兴趣偏好", q:"如果有一整个下午的空闲，你会？", o:[
+    {t:"泡书店 / 逛展 / 写字画画", d:"scholar"},
+    {t:"找个安静的地方喝茶发呆", d:"hermit"},
+    {t:"约朋友打球 / 爬山 / 探店", d:"metro"},
+    {t:"看电影 / 听音乐 / 写点东西", d:"poet"}
+  ]},
+  {cat:"兴趣偏好", q:"你更喜欢的旅行方式？", o:[
+    {t:"做足攻略，行程井井有条", d:"stratege"},
+    {t:"说走就走，走到哪玩到哪", d:"joy"},
+    {t:"找个小城住下，慢慢感受", d:"harmony"},
+    {t:"去有名的大地方，看大世面", d:"emperor"}
+  ]},
+  {cat:"兴趣偏好", q:"你更可能被哪种内容吸引？", o:[
+    {t:"历史 / 战略 / 深度分析", d:"stratege"},
+    {t:"商业 / 时事 / 大格局", d:"metro"},
+    {t:"文学 / 艺术 / 生活方式", d:"scholar"},
+    {t:"电影 / 音乐 / 情感故事", d:"poet"}
+  ]},
+  {cat:"兴趣偏好", q:"你的理想职业气质更接近？", o:[
+    {t:"运筹帷幄的策划者 / 顾问", d:"stratege"},
+    {t:"独当一面的领导者 / 创业者", d:"emperor"},
+    {t:"才华横溢的创作者 / 手艺人", d:"scholar"},
+    {t:"自由自在的斜杠青年", d:"venture"}
+  ]},
+  {cat:"兴趣偏好", q:"你更愿意把钱和时间花在？", o:[
+    {t:"提升自己，投资大脑", d:"venture"},
+    {t:"体验和旅行，开阔眼界", d:"mild"},
+    {t:"让生活更精致、有品质", d:"scholar"},
+    {t:"和重要的人在一起", d:"knight"}
+  ]},
+  {cat:"兴趣偏好", q:"你更向往的生活状态是？", o:[
+    {t:"运筹帷幄，掌控人生大局", d:"emperor"},
+    {t:"有闲有钱，做自己喜欢的事", d:"poet"},
+    {t:"宁静安稳，内心富足", d:"hermit"},
+    {t:"热热闹闹，身边有人", d:"knight"}
+  ]},
+  {cat:"兴趣偏好", q:"如果给你一个超能力，你会选？", o:[
+    {t:"预知未来，提前布局", d:"stratege"},
+    {t:"呼风唤雨，一呼百应", d:"emperor"},
+    {t:"飞檐走壁，快意江湖", d:"knight"},
+    {t:"让时间变慢，留住美好", d:"poet"}
+  ]},
+  {cat:"兴趣偏好", q:"你希望十年后的自己是什么样子？", o:[
+    {t:"事业有成，格局打开", d:"metro"},
+    {t:"内心安定，从容自在", d:"harmony"},
+    {t:"依然热爱，眼里有光", d:"poet"},
+    {t:"有本事，也有情义", d:"general"}
+  ]},
+
+  {cat:"日常习惯", q:"你更喜欢哪种生活节奏？", o:[
+    {t:"快节奏高效率，城市越晚越精彩", d:"metro"},
+    {t:"目标驱动，每天都要有进展", d:"venture"},
+    {t:"张弛有度，工作生活分开过", d:"harmony"},
+    {t:"慢下来，舒服最重要", d:"mild"}
+  ]},
+  {cat:"日常习惯", q:"一天结束时，你最想做点什么？", o:[
+    {t:"逛街、看展、吃顿精致的", d:"metro"},
+    {t:"复盘今天，规划好明天", d:"venture"},
+    {t:"约朋友吃夜宵、聊聊天", d:"joy"},
+    {t:"早点回家，舒舒服服放松", d:"mild"}
+  ]},
+  {cat:"处事方式", q:"面对一个新机会，你更可能？", o:[
+    {t:"快速评估，值得就立刻上", d:"venture"},
+    {t:"谨慎分析，谋定而后动", d:"stratege"},
+    {t:"看喜不喜欢，喜欢就试试", d:"joy"},
+    {t:"看会不会影响生活质量", d:"mild"}
+  ]},
+  {cat:"处事方式", q:"你更欣赏哪种工作状态？", o:[
+    {t:"大城市的精英范儿，专业又体面", d:"metro"},
+    {t:"创业或折腾，做自己的事", d:"venture"},
+    {t:"一份安稳，能兼顾生活", d:"harmony"},
+    {t:"氛围轻松，团队有趣", d:"joy"}
+  ]},
+  {cat:"社交模式", q:"朋友聚会，你更常提议？", o:[
+    {t:"去新开的网红店打卡", d:"metro"},
+    {t:"密室、剧本杀，组局玩起来", d:"joy"},
+    {t:"户外走走，亲近自然", d:"mild"},
+    {t:"喝茶聊天，安静小聚", d:"harmony"}
+  ]},
+  {cat:"社交模式", q:"你更愿意和什么样的人做朋友？", o:[
+    {t:"有想法、有野心、一起搞事", d:"venture"},
+    {t:"有趣会玩、能带来快乐", d:"joy"},
+    {t:"温和靠谱、让人安心", d:"mild"},
+    {t:"有品味、聊得到一起", d:"metro"}
+  ]},
+  {cat:"情绪反应", q:"心情低落时，你会？", o:[
+    {t:"买点东西、吃顿好的治愈自己", d:"metro"},
+    {t:"约朋友出来疯玩，甩掉烦恼", d:"joy"},
+    {t:"去公园或湖边走走，看看风景", d:"mild"},
+    {t:"一个人待着，慢慢理清思绪", d:"harmony"}
+  ]},
+  {cat:"情绪反应", q:"你对「折腾」这件事的态度是？", o:[
+    {t:"人生就是用来折腾的，越闯越有劲", d:"venture"},
+    {t:"适度折腾，但要稳扎稳打", d:"harmony"},
+    {t:"能不动就不动，安稳最好", d:"mild"},
+    {t:"折腾也要折腾得开心", d:"joy"}
+  ]},
+  {cat:"兴趣偏好", q:"你更向往哪种周末？", o:[
+    {t:"逛街购物、看展、喝咖啡", d:"metro"},
+    {t:"搞点副业、学点新东西", d:"venture"},
+    {t:"去郊外露营、亲近山水", d:"mild"},
+    {t:"湖边骑行、逛逛老街", d:"harmony"}
+  ]},
+  {cat:"兴趣偏好", q:"如果要换座城市生活，你最看重？", o:[
+    {t:"机会多、舞台大、能闯出来", d:"venture"},
+    {t:"精致体面、有都市感", d:"metro"},
+    {t:"环境好、节奏慢、宜居", d:"mild"},
+    {t:"有山有水、文艺有灵气", d:"harmony"}
+  ]}
+];
+/*__DATA_END__*/
+
+(function(){
+  "use strict";
+
+  /* ---------- 状态 ---------- */
+  var answers = new Array(QUESTIONS.length).fill(null);
+  var current = 0;
+  var qTotal = QUESTIONS.length;
+
+  /* ---------- DOM ---------- */
+  var $ = function(id){ return document.getElementById(id); };
+  var screenHome = $("screen-home"), screenQuiz = $("screen-quiz"), screenResult = $("screen-result");
+  var btnStart = $("btn-start"), btnBackHome = $("btn-back-home"), btnPrev = $("btn-prev");
+  var qCard = $("q-card"), qCat = $("q-cat"), qText = $("q-text"), qOptions = $("q-options");
+  var progressFill = $("progress-fill"), qCur = $("q-cur"), qTotalEl = $("q-total"), qHint = $("q-hint");
+  var resultRoot = $("result-root");
+
+  qTotalEl.textContent = qTotal;
+
+  /* ---------- 评分：按题目出现次数归一化，消除选项数量偏差 ---------- */
+  function computeScore(ans){
+    var score = {}, avail = {};
+    RESULTS.forEach(function(r){ score[r.key] = 0; avail[r.key] = 0; });
+    QUESTIONS.forEach(function(q, i){
+      var seen = {};
+      q.o.forEach(function(o){ if(!seen[o.d]){ seen[o.d] = 1; avail[o.d] = (avail[o.d]||0) + 1; } });
+      var a = ans[i];
+      if(a !== null && a !== undefined && q.o[a]){ score[q.o[a].d] += 1; }
+    });
+    var norm = {};
+    RESULTS.forEach(function(r){ norm[r.key] = avail[r.key] ? score[r.key] / avail[r.key] : 0; });
+    return { score:score, avail:avail, norm:norm };
+  }
+
+  function pickWinner(ans){
+    var s = computeScore(ans);
+    var bestKey = RESULTS[0].key, bestVal = -1;
+    RESULTS.forEach(function(r){
+      if(s.norm[r.key] > bestVal){ bestVal = s.norm[r.key]; bestKey = r.key; }
+    });
+    return { key:bestKey, s:s };
+  }
+
+  function getResult(key){
+    for(var i=0;i<RESULTS.length;i++){ if(RESULTS[i].key === key) return RESULTS[i]; }
+    return RESULTS[0];
+  }
+
+  /* ---------- 屏幕切换 ---------- */
+  function show(el){
+    [screenHome, screenQuiz, screenResult].forEach(function(s){ s.classList.remove("active"); });
+    el.classList.add("active");
+    window.scrollTo({ top:0, behavior:"auto" });
+  }
+
+  /* ---------- 渲染题目 ---------- */
+  function renderQuestion(animate){
+    var q = QUESTIONS[current];
+    qCat.textContent = q.cat;
+    qText.textContent = q.q;
+    qCur.textContent = current + 1;
+    progressFill.style.width = ((current) / qTotal * 100) + "%";
+
+    qOptions.innerHTML = "";
+    q.o.forEach(function(o, idx){
+      var b = document.createElement("button");
+      b.className = "opt" + (answers[current] === idx ? " picked" : "");
+      b.textContent = o.t;
+      b.addEventListener("click", function(){ selectOption(idx); });
+      qOptions.appendChild(b);
+    });
+
+    btnPrev.disabled = (current === 0);
+    btnPrev.style.opacity = (current === 0) ? 0.4 : 1;
+    qHint.textContent = answers[current] !== null ? "已选择，可修改后继续" : "选择后自动进入下一题";
+
+    if(animate){
+      qCard.classList.remove("entering");
+      void qCard.offsetWidth; // 强制重排以重启动画
+      qCard.classList.add("entering");
+      setTimeout(function(){ qCard.classList.remove("entering"); }, 340);
+    }
+  }
+
+  function selectOption(idx){
+    answers[current] = idx;
+    // 高亮所选
+    var opts = qOptions.querySelectorAll(".opt");
+    opts.forEach(function(el, i){ el.classList.toggle("picked", i === idx); });
+    qHint.textContent = "已选择，自动进入下一题…";
+    if(current < qTotal - 1){
+      setTimeout(function(){
+        qCard.classList.add("leaving");
+        setTimeout(function(){
+          current++;
+          qCard.classList.remove("leaving");
+          renderQuestion(true);
+        }, 220);
+      }, 180);
+    } else {
+      // 最后一题：短暂停留后出结果
+      progressFill.style.width = "100%";
+      setTimeout(showResult, 380);
+    }
+  }
+
+  /* ---------- 结果 ---------- */
+  function showResult(){
+    var win = pickWinner(answers);
+    var r = getResult(win.key);
+    var s = win.s;
+    var norm = s.norm;
+
+    // 归一化到最高项 = 100%
+    var maxNorm = 0;
+    RESULTS.forEach(function(x){ if(norm[x.key] > maxNorm) maxNorm = norm[x.key]; });
+
+    document.documentElement.style.setProperty("--city-color", r.color);
+
+    var traitsHtml = r.traits.map(function(t){ return '<span class="trait">'+t+'</span>'; }).join("");
+    var strengthHtml = r.strength.map(function(t){ return '<li>'+t+'</li>'; }).join("");
+
+    // 性格画像（按倾向度排序）
+    var bars = RESULTS.map(function(x){
+      var pct = maxNorm > 0 ? Math.round(norm[x.key] / maxNorm * 100) : 0;
+      return { r:x, pct:pct };
+    }).sort(function(a,b){ return b.pct - a.pct; });
+
+    var barsHtml = bars.map(function(b, i){
+      var top = (i === 0) ? " top" : "";
+      return '<div class="bar-row'+top+'">'
+        + '<span class="bar-label">'+b.r.dim+'</span>'
+        + '<div class="bar-track"><div class="bar-fill" style="--bar-color:'+b.r.color+'; width:'+b.pct+'%"></div></div>'
+        + '<span class="bar-val">'+b.pct+'%</span>'
+        + '</div>';
+    }).join("");
+
+    // 其它城市卡片
+    var othersHtml = RESULTS.map(function(x){
+      var mine = (x.key === r.key);
+      return '<div class="mini-card'+(mine?' mine':'')+'">'
+        + (mine ? '<div class="badge">这是你的城</div>' : '')
+        + '<div class="mini-emoji">'+x.emoji+'</div>'
+        + '<div class="mini-city">'+x.city+'</div>'
+        + '<div class="mini-archetype">'+x.archetype+'</div>'
+        + '</div>';
+    }).join("");
+
+    resultRoot.innerHTML =
+      '<div class="result-hero">'
+      + '<div class="result-band">'
+      +   '<div class="glow"></div>'
+      +   '<div class="result-emoji">'+r.emoji+'</div>'
+      +   '<div class="result-city">'+r.city+'</div>'
+      +   '<div><span class="result-archetype">'+r.archetype+'</span></div>'
+      +   '<p class="result-tagline">'+r.tagline+'</p>'
+      + '</div>'
+      + '<div class="result-body">'
+      +   '<div class="trait-row">'+traitsHtml+'</div>'
+      +   '<div class="r-sec"><h3>为什么是这座城</h3><p>'+r.reason+'</p></div>'
+      +   '<div class="r-sec"><h3>你的隐藏优势</h3><ul>'+strengthHtml+'</ul></div>'
+      +   '<div class="r-sec easter"><div class="egg-label">🎁 趣味彩蛋</div><p>'+r.easter+'</p></div>'
+      +   '<div class="chart"><div class="chart-title">你的性格倾向画像</div>'+barsHtml+'</div>'
+      +   '<div class="result-actions">'
+      +     '<div class="row">'
+      +       '<button class="btn gold sm" id="btn-copy">复制分享文案</button>'
+      +       '<button class="btn sm" id="btn-retest">再测一次</button>'
+      +     '</div>'
+      +     '<button class="btn ghost sm" id="btn-all">看看全部 12 座城市</button>'
+      +   '</div>'
+      +   '<p class="share-hint">💡 结果页已优化排版，直接截图即可分享到小红书 / 朋友圈</p>'
+      + '</div>'
+      + '</div>'
+      + '<div class="other-title">— 12 座命定之城 —</div>'
+      + '<div class="other-grid" id="other-grid">'+othersHtml+'</div>';
+
+    $("btn-retest").addEventListener("click", resetAll);
+    $("btn-copy").addEventListener("click", function(){ copyShare(r); });
+    $("btn-all").addEventListener("click", function(){
+      var g = $("other-grid");
+      g.scrollIntoView({ behavior:"smooth", block:"center" });
+    });
+
+    show(screenResult);
+    // 触发条形图动画
+    setTimeout(function(){
+      resultRoot.querySelectorAll(".bar-fill").forEach(function(el){
+        var w = el.style.width; el.style.width = "0";
+        void el.offsetWidth; el.style.width = w;
+      });
+    }, 80);
+  }
+
+  function copyShare(r){
+    var text = "🏙️ 测测哪座城市最适合你定居\n"
+      + "我测出来的是「"+r.city+" · "+r.archetype+"」\n"
+      + "「"+r.tagline+"」\n"
+      + "性格关键词："+r.traits.join(" · ")+"\n"
+      + "——你也来测测你的命定之城吧 👇";
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); }catch(e){}
+      document.body.removeChild(ta);
+      toast("已复制，去粘贴分享吧");
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ toast("文案已复制，去粘贴分享吧"); }, fallback);
+    } else { fallback(); }
+  }
+
+  function toast(msg){
+    var el = document.createElement("div");
+    el.textContent = msg;
+    el.style.cssText = "position:fixed;left:50%;bottom:40px;transform:translateX(-50%);"
+      + "background:rgba(43,38,32,.92);color:#fff;padding:11px 20px;border-radius:999px;"
+      + "font-size:14px;z-index:99;animation:rise .3s ease both;box-shadow:0 8px 20px rgba(0,0,0,.2);";
+    document.body.appendChild(el);
+    setTimeout(function(){ el.style.transition="opacity .4s"; el.style.opacity="0"; }, 1800);
+    setTimeout(function(){ el.remove(); }, 2300);
+  }
+
+  function resetAll(){
+    answers = new Array(QUESTIONS.length).fill(null);
+    current = 0;
+    renderQuestion(false);
+    show(screenHome);
+  }
+
+  /* ---------- 事件 ---------- */
+  btnStart.addEventListener("click", function(){
+    resetAll();       // 确保从干净状态开始
+    show(screenQuiz);
+  });
+  btnBackHome.addEventListener("click", function(){ show(screenHome); });
+  btnPrev.addEventListener("click", function(){
+    if(current > 0){
+      qCard.classList.add("leaving");
+      setTimeout(function(){
+        current--;
+        qCard.classList.remove("leaving");
+        renderQuestion(true);
+      }, 200);
+    }
+  });
+
+  /* ---------- 初始化 ---------- */
+  renderQuestion(false);
+})();
+</script>
+</body>
+</html>
